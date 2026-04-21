@@ -21,6 +21,7 @@ class AuthViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var isAuthenticated = false
     @Published var mode: AuthMode = .signIn
+    
 
     private var cancellables = Set<AnyCancellable>()
 
