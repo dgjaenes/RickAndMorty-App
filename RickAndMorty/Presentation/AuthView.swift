@@ -5,106 +5,93 @@
 //  Created by David Gonzalez Jaenes on 12/4/24.
 //
 
+
 import SwiftUI
-import Combine
 
 struct AuthView: View {
-    @ObservedObject var viewModel = ViewModelProvaider.viewModelAuhtView()
+    @StateObject private var viewModel = ViewModelProvaider.viewModelAuhtView()
     @State private var showAlert = false
+    @EnvironmentObject private var session: SessionState
 
     var body: some View {
         VStack {
             headerView
+
             if viewModel.isAuthenticating {
                 ProgressView()
-            } else if viewModel.isAuthenticated {
-                    authenticatedView
             } else {
                 formView
+            }
+        }
+        .onChange(of: viewModel.isAuthenticated) { isAuth in
+            if isAuth {
+                session.isAuthenticated = true
             }
         }
     }
 }
 
 private extension AuthView {
-    private var headerView: some View {
+    var headerView: some View {
         VStack {
             Text("RICK AND MORTY WORLD")
                 .font(.largeTitle.bold())
                 .foregroundColor(.black)
+
             Image("home")
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .frame(width: 200.0, height: 200.0)
+                .frame(width: 200, height: 200)
         }
     }
-    
-    private var formView: some View {
+
+    var formView: some View {
         VStack {
             Picker("Mode", selection: $viewModel.mode) {
                 Text("Sign In").tag(AuthMode.signIn)
                 Text("Sign Up").tag(AuthMode.signUp)
             }
-            .pickerStyle(SegmentedPickerStyle())
+            .pickerStyle(.segmented)
+
             TextField("Email", text: $viewModel.email)
-                .padding([.top, .leading, .bottom], 5.0)
-                .autocapitalization(.none)
+                .padding([.top, .leading, .bottom], 5)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
                 .background(Color(red: 220/255, green: 220/255, blue: 220/255))
-                .cornerRadius(/*@START_MENU_TOKEN@*/3.0/*@END_MENU_TOKEN@*/)
+                .cornerRadius(3)
+
             SecureField("Password", text: $viewModel.password)
-                .padding([.top, .leading, .bottom], 5.0)
+                .padding([.top, .leading, .bottom], 5)
                 .background(Color(red: 220/255, green: 220/255, blue: 220/255))
-                .cornerRadius(/*@START_MENU_TOKEN@*/3.0/*@END_MENU_TOKEN@*/)
+                .cornerRadius(3)
+
             if viewModel.mode == .signUp {
                 SecureField("Confirm Password", text: $viewModel.confirmPassword)
-                    .padding([.top, .leading, .bottom], 5.0)
+                    .padding([.top, .leading, .bottom], 5)
                     .background(Color(red: 220/255, green: 220/255, blue: 220/255))
-                    .cornerRadius(/*@START_MENU_TOKEN@*/3.0/*@END_MENU_TOKEN@*/)
+                    .cornerRadius(3)
             }
-            Button(action: {
+
+            Button {
                 viewModel.authenticate()
-            }) {
+            } label: {
                 Text(viewModel.mode == .signIn ? "Sign In" : "Sign Up")
                     .foregroundColor(.white)
             }
-            .padding(0.0)
-            .frame(width: 100.0, height: 40.0)
+            .frame(width: 100, height: 40)
             .background(Color.black)
-            .cornerRadius(/*@START_MENU_TOKEN@*/6.0/*@END_MENU_TOKEN@*/)
+            .cornerRadius(6)
         }
-        .padding(/*@START_MENU_TOKEN@*/.all, 10.0/*@END_MENU_TOKEN@*/)
+        .padding(.all, 10)
         .background(Color.white)
-        .alert(isPresented: $showAlert) {
-            Alert(title: Text("Error"), message: Text(viewModel.errorMessage ?? "Unknown error"), dismissButton: .default(Text("OK")))
+        .alert("Error", isPresented: $showAlert) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(viewModel.errorMessage ?? "Unknown error")
         }
-        .onReceive(viewModel.$errorMessage) { errorMessage in
-            if errorMessage != nil {
-                showAlert = true
-            }
+        .onChange(of: viewModel.errorMessage) { errorMessage in
+            showAlert = errorMessage != nil
         }
-    }
-    
-    private var authenticatedView: some View {
-        VStack {
-            Text("Authentication successful!")
-                .padding()
-                .foregroundColor(.black)
-            Button(action: {
-                if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                   let window = windowScene.windows.first {
-                    window.rootViewController = UIHostingController(rootView: MainView())
-                }
-            }) {
-                Text("ok")
-                    .foregroundColor(.white)
-            }
-            .padding(0.0)
-            .frame(width: 100.0, height: 40.0)
-            .background(Color.black)
-            .cornerRadius(/*@START_MENU_TOKEN@*/6.0/*@END_MENU_TOKEN@*/)
-        }
-        .padding(.all, 10.0)
-        .background(Color.white)
     }
 }
 

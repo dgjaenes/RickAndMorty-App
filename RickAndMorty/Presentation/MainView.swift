@@ -9,25 +9,32 @@ import SwiftUI
 import Firebase
 
 struct MainView: View {
-
+    
+    @EnvironmentObject private var session: SessionState
+    
     var body: some View {
-        NavigationView {
+        NavigationStack {
             VStack(alignment: .leading) {
+                
                 HStack {
                     Image("home")
                         .resizable()
                         .aspectRatio(contentMode: .fit)
-                        .frame(width: 100.0, height: 100.0)
+                        .frame(width: 100, height: 100)
+                    
                     Text("RICK AND MORTY WORLD")
                         .font(.title)
                         .foregroundColor(.black)
                 }
+                
                 VStack(alignment: .leading) {
+                    
                     NavigationLink(destination: CharacterListView()) {
                         ZStack {
                             Image("characters")
                                 .resizable()
                                 .aspectRatio(contentMode: .fit)
+                            
                             Text("Characters")
                                 .font(.largeTitle.bold())
                                 .foregroundColor(.white)
@@ -41,6 +48,7 @@ struct MainView: View {
                             Image("locations")
                                 .resizable()
                                 .aspectRatio(contentMode: .fit)
+                            
                             Text("Locations")
                                 .font(.largeTitle.bold())
                                 .foregroundColor(.white)
@@ -49,29 +57,31 @@ struct MainView: View {
                         }
                     }
                 }
-                .padding(.vertical, 25.0)
+                .padding(.vertical, 25)
                 .background(Color.black)
             }
-            .navigationBarItems(trailing:
-                            Button(action: {
-                do {
-                    try Auth.auth().signOut()
-                    
-                    if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                       let window = windowScene.windows.first {
-                        window.rootViewController = UIHostingController(rootView: AuthView())
+            .navigationTitle("")
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button {
+                        logout()
+                    } label: {
+                        Image(systemName: "person.badge.minus.fill")
                     }
-                    Analytics.logEvent("close_sesion", parameters: nil)
-                } catch {
-                    Analytics.logEvent("error_close_sesion", parameters: nil)
                 }
-                            }) {
-                                Image(uiImage: UIImage(systemName: "person.badge.minus.fill")!)
-                            }
-                        )
-            
+            }
         }
         .accentColor(.black)
+    }
+    
+    private func logout() {
+        do {
+            try Auth.auth().signOut()
+            session.isAuthenticated = false
+            Analytics.logEvent("close_sesion", parameters: nil)
+        } catch {
+            Analytics.logEvent("error_close_sesion", parameters: nil)
+        }
     }
 }
 
